@@ -43,3 +43,194 @@ Contact
 =======
 
 The Astronomer CLI is maintained with love by the Astronomer team. To report a bug or suggest a change, reach out to our support.
+
+
+# Weather ETL Pipeline using Apache Airflow
+
+## 📌 Project Overview
+
+This project implements an **end-to-end ETL (Extract, Transform, Load) weather data pipeline** using **Apache Airflow**. The pipeline fetches real-time weather data from the **Open-Meteo API**, processes it, and stores the transformed data into a **PostgreSQL** database.
+
+The DAG is scheduled to run **daily** and is designed using Airflow’s **TaskFlow API**, making the pipeline modular, readable, and production-ready.
+
+---
+
+## 🏗️ Architecture Overview
+
+**Data Flow:**
+
+1. **Extract** – Fetch current weather data for a given latitude and longitude using an HTTP API.
+2. **Transform** – Clean and structure the raw API response into analytics-ready format.
+3. **Load** – Persist the transformed data into a PostgreSQL table.
+
+```
+Open-Meteo API  →  Airflow (ETL DAG)  →  PostgreSQL
+```
+
+---
+
+## 🧰 Tech Stack
+
+* **Apache Airflow** – Workflow orchestration
+* **Python** – Core programming language
+* **Open-Meteo API** – Weather data source
+* **PostgreSQL** – Data storage
+* **Airflow Hooks** – HTTPHook & PostgresHook
+
+---
+
+## 📂 Project Structure
+
+```
+weather-etl-pipeline/
+│
+├── dags/
+│   └── weather_etl_pipeline.py
+│
+├── README.md
+└── requirements.txt
+```
+
+---
+
+## ⚙️ Prerequisites
+
+Before running this project, ensure you have:
+
+* Apache Airflow installed and running
+* PostgreSQL database available
+* Python 3.8+
+* Airflow Connections configured (see below)
+
+---
+
+## 🔑 Airflow Connections Setup
+
+### 1️⃣ Open-Meteo API Connection
+
+Create an Airflow **HTTP connection**:
+
+* **Conn ID:** `open_metro_api`
+* **Conn Type:** HTTP
+* **Host:** `https://api.open-meteo.com`
+
+No authentication is required.
+
+---
+
+### 2️⃣ PostgreSQL Connection
+
+Create an Airflow **Postgres connection**:
+
+* **Conn ID:** `postgres_default`
+* **Conn Type:** Postgres
+* **Host:** `localhost` (or your DB host)
+* **Schema:** database_name
+* **Login:** username
+* **Password:** password
+* **Port:** 5432
+
+---
+
+## 🧠 DAG Configuration
+
+* **DAG ID:** `weather_etl_pipeline`
+* **Schedule:** `@daily`
+* **Catchup:** Disabled
+* **Start Date:** 1 day before current UTC time
+
+---
+
+## 🔄 ETL Pipeline Breakdown
+
+### 🟢 Extract Task – `extract_weather_data`
+
+* Uses `HttpHook` to call the Open-Meteo API
+* Fetches **current weather data** for a fixed latitude and longitude (London)
+* Returns JSON response to downstream tasks
+
+API Endpoint Used:
+
+```
+/v1/forecast?latitude=51.5074&longitude=-0.1278&current_weather=true
+```
+
+---
+
+### 🟡 Transform Task – `transform_weather_data`
+
+* Extracts relevant fields from the API response
+* Selects only business-relevant attributes:
+
+  * Temperature
+  * Wind speed
+  * Wind direction
+  * Weather code
+* Returns a clean Python dictionary
+
+---
+
+### 🔵 Load Task – `load_weather_data`
+
+* Uses `PostgresHook` to connect to PostgreSQL
+* Creates table if it does not exist
+* Inserts transformed weather records
+
+Table Schema:
+
+```sql
+weather_data (
+    latitude FLOAT,
+    longitude FLOAT,
+    temperature FLOAT,
+    windspeed FLOAT,
+    winddirection FLOAT,
+    weathercode INT,
+    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)
+```
+
+---
+
+## ▶️ How to Run the Project
+
+1. Start Airflow services:
+
+   ```bash
+   airflow standalone
+   ```
+
+2. Copy the DAG file into your Airflow `dags/` directory
+
+3. Configure Airflow connections (`open_metro_api`, `postgres_default`)
+
+4. Enable the DAG from the Airflow UI
+
+5. Trigger the DAG manually or wait for the scheduled run
+
+---
+
+## ✅ Expected Output
+
+* A PostgreSQL table named `weather_data`
+* A new row inserted daily with the latest weather data
+* Fully automated ETL workflow
+
+---
+
+## 🚀 Future Enhancements
+
+* Parameterize latitude & longitude
+* Add historical weather ingestion
+* Implement data quality checks
+* Store data in cloud warehouses (Snowflake / BigQuery)
+* Add alerting and monitoring
+
+---
+
+## 👤 Author
+
+**Harsh Kulkarni**
+ETL / Data Engineering Project
+
+---
